@@ -388,9 +388,27 @@ test("orrery exec --background --dry-run runs in foreground with note", async (t
   assert.match(result.stdout, /--background with --dry-run runs in foreground/);
 });
 
+// Wait for a process to exit, up to timeoutMs. Returns true if it exited.
+async function waitForExit(pid, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
 test("orrery exec --background spawns and exits", async (t) => {
   const gitRepo = initTempGitRepo();
-  t.after(() => {
+  let backgroundPid;
+  t.after(async () => {
+    // On Windows a directory can't be removed while a process is using it
+    // as its cwd, so let the background orchestrator finish first.
+    if (backgroundPid) await waitForExit(backgroundPid);
     cleanupDir(gitRepo);
   });
 
@@ -399,6 +417,8 @@ test("orrery exec --background spawns and exits", async (t) => {
   assert.equal(result.code, 0);
   assert.match(result.stdout, /Background execution started/);
   assert.match(result.stdout, /orrery status/);
+  const pidMatch = result.stdout.match(/PID (\d+)/);
+  backgroundPid = pidMatch && Number(pidMatch[1]);
 });
 
 // ============================================================================
