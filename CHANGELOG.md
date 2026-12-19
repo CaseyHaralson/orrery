@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-19
+
 ### Fixed
 
 - `orrery exec` no longer always fails with "Uncommitted changes detected" on Windows: git pathspec and stash-message arguments now use double quotes, which `cmd.exe` understands (#60).
