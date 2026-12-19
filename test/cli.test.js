@@ -41,7 +41,14 @@ function cleanEnv(extra = {}) {
 }
 
 function cleanupDir(dirPath) {
-  fs.rmSync(dirPath, { recursive: true, force: true });
+  // Retries let Windows release handles (e.g. a just-exited background
+  // process whose cwd was this directory) instead of failing with EBUSY.
+  fs.rmSync(dirPath, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 200
+  });
 }
 
 function initTempGitRepo() {

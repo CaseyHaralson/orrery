@@ -29,6 +29,13 @@ const {
 } = require("../../lib/utils/git");
 const { initTempGitRepo, cleanupDir } = require("../helpers/test-utils");
 
+// git reports paths with forward slashes and long names, while os.tmpdir()
+// on Windows can use backslashes and 8.3 short names (e.g. RUNNER~1).
+// Resolve both sides to the same canonical form before comparing.
+function canonicalPath(p) {
+  return path.normalize(fs.realpathSync.native(p));
+}
+
 // ============================================================================
 // deriveBranchName tests (pure function, no git repo needed)
 // ============================================================================
@@ -550,8 +557,8 @@ test("listWorktrees includes added worktrees", (t) => {
   const worktrees = listWorktrees(gitDir);
 
   assert.equal(worktrees.length, 2);
-  const worktreePaths = worktrees.map((w) => w.worktree);
-  assert.ok(worktreePaths.includes(worktreePath));
+  const worktreePaths = worktrees.map((w) => canonicalPath(w.worktree));
+  assert.ok(worktreePaths.includes(canonicalPath(worktreePath)));
 });
 
 // ============================================================================
@@ -721,7 +728,7 @@ test("getMainRepoRoot returns main worktree path", (t) => {
   t.after(() => cleanupDir(gitDir));
 
   const root = getMainRepoRoot(gitDir);
-  assert.equal(root, gitDir);
+  assert.equal(canonicalPath(root), canonicalPath(gitDir));
 });
 
 test("getMainRepoRoot returns main repo from linked worktree", (t) => {
@@ -735,7 +742,7 @@ test("getMainRepoRoot returns main repo from linked worktree", (t) => {
   addWorktree(worktreePath, "wt-branch", "HEAD", gitDir);
 
   const root = getMainRepoRoot(worktreePath);
-  assert.equal(root, gitDir);
+  assert.equal(canonicalPath(root), canonicalPath(gitDir));
 });
 
 // ============================================================================
